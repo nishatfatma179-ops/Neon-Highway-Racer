@@ -34,14 +34,27 @@ function upload(){let data=new Float32Array(verts.length/3*6);for(let i=0;i<vert
 upload();
 const keys={forward:false,back:false,left:false,right:false};document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('active')},off=e=>{e.preventDefault();keys[k]=false;b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
 let x=0,z=8,yaw=Math.PI,carMode=false,carType=0,speed=0,started=false;
-function makeCar(cx,cy,cz,type){let color=type===0?[.06,.32,.82]:[.62,.68,.73];cube(cx,cy+.62,cz,2.25,.75,4.4,color);cube(cx,cy+1.18,cz-.25,1.75,.72,2.2,color.map(v=>Math.min(1,v*1.25)));cube(cx,cy+1.23,cz+.88,1.65,.5,.05,[.08,.15,.2]);cube(cx,cy+.62,cz-2.22,1.9,.24,.12,[.8,.9,1]);cube(cx,cy+.62,cz+2.22,1.9,.24,.12,[1,.08,.04]);for(let side of [-1,1])for(let end of [-1,1])cube(cx+side*1.08,cy+.35,cz+end*1.4,.24,.7,.65,[.025,.03,.04]);}
+function ellipsoid(cx,cy,cz,rx,ry,rz,color){const rings=8,segs=12;for(let r=0;r<rings;r++){let a0=-Math.PI/2+r*Math.PI/rings,a1=-Math.PI/2+(r+1)*Math.PI/rings;for(let s=0;s<segs;s++){let b0=s*2*Math.PI/segs,b1=(s+1)*2*Math.PI/segs;let p=(a,b)=>[cx+rx*Math.cos(a)*Math.cos(b),cy+ry*Math.sin(a),cz+rz*Math.cos(a)*Math.sin(b)];quad(p(a0,b0),p(a0,b1),p(a1,b1),p(a1,b0),color)}}}
+function makeCar(cx,cy,cz,type){let color=type===0?[.035,.19,.62]:[.48,.53,.58],glass=[.035,.075,.105];
+cube(cx,cy+.53,cz,2.12,.62,4.25,color);
+cube(cx,cy+.98,cz-.28,1.72,.66,2.05,color.map(v=>Math.min(1,v*1.3)));
+cube(cx,cy+1.03,cz-.3,1.55,.48,1.85,glass);
+cube(cx,cy+1.02,cz+.76,1.55,.45,.08,glass);
+cube(cx,cy+.48,cz-2.14,1.92,.2,.12,[.11,.13,.15]);
+cube(cx,cy+.62,cz-2.19,.75,.16,.08,[.78,.88,1]);
+cube(cx,cy+.62,cz+2.17,1.8,.16,.09,[.8,.035,.025]);
+cube(cx,cy+.42,cz+2.17,1.1,.16,.08,[.12,.12,.13]);
+cube(cx,cy+.52,cz-2.18,.5,.26,.07,[.1,.1,.12]);
+for(let side of [-1,1])for(let end of [-1,1]){ellipsoid(cx+side*1.04,cy+.37,cz+end*1.35,.22,.39,.39,[.012,.015,.02]);ellipsoid(cx+side*1.245,cy+.37,cz+end*1.35,.035,.22,.22,[.48,.52,.56]);}
+cube(cx,cy+.72,cz-1.98,.42,.12,.08,[.08,.09,.1]);
+}
 function draw(){let w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==w*devicePixelRatio||canvas.height!==h*devicePixelRatio){canvas.width=w*devicePixelRatio;canvas.height=h*devicePixelRatio;gl.viewport(0,0,canvas.width,canvas.height)}
 let dt=Math.min(.04,(performance.now()-last)/1000);last=performance.now();let move=(keys.forward?1:0)-(keys.back?1:0),turn=(keys.left?1:0)-(keys.right?1:0);
 if(started){if(carMode){speed+=(move*22-speed)*dt*1.5;speed*=Math.pow(.985,dt*60);yaw+=turn*dt*(.9+Math.abs(speed)*.035);x+=Math.sin(yaw)*speed*dt;z+=Math.cos(yaw)*speed*dt}else{let pace=move*dt*8;yaw+=turn*dt*2.3;x+=Math.sin(yaw)*pace;z+=Math.cos(yaw)*pace}}
 let target=[x,carMode?1.2:1.6,z],eye=[x-Math.sin(yaw)* (carMode?8:5),carMode?5:4.5,z-Math.cos(yaw)*(carMode?8:5)];
 let vp=matMul(perspective(1.05,w/h,.1,260),look(eye,target));gl.clearColor(.36,.62,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(loc.m,false,vp);gl.drawArrays(gl.TRIANGLES,0,verts.length/3);
 // player vehicle and parked vehicle rendered in camera-relative world coordinates via temporary geometry
-let savedV=verts.slice(),savedC=cols.slice();verts.length=0;cols.length=0;makeCar(x,0,z,carType);if(!carMode)makeCar(x+4,0,z+3,carType);let tmp=new Float32Array(verts.length/3*6);for(let i=0;i<verts.length/3;i++){tmp.set(verts.slice(i*3,i*3+3),i*6);tmp.set(cols.slice(i*3,i*3+3),i*6+3)}gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,tmp,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(loc.c,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,verts.length/3);verts.length=0;verts.push(...savedV);cols.length=0;cols.push(...savedC);upload();
+let savedV=verts.slice(),savedC=cols.slice();verts.length=0;cols.length=0;if(carMode)makeCar(x,0,z,carType);else makeCar(x+4,0,z+3,carType);let tmp=new Float32Array(verts.length/3*6);for(let i=0;i<verts.length/3;i++){tmp.set(verts.slice(i*3,i*3+3),i*6);tmp.set(cols.slice(i*3,i*3+3),i*6+3)}gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,tmp,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(loc.c,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,verts.length/3);verts.length=0;verts.push(...savedV);cols.length=0;cols.push(...savedC);upload();
 document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';requestAnimationFrame(draw)}
 let last=performance.now();requestAnimationFrame(draw);
 function enter(){if(!carMode&&Math.hypot(x-(x+4),z-(z+3))<8){carMode=true;speed=0;document.getElementById('car').textContent='EXIT CAR';document.getElementById('mode').textContent='DRIVING • '+(carType?'AMG SEDAN':'SPORT SEDAN')}else if(carMode){carMode=false;speed=0;document.getElementById('car').textContent='ENTER CAR';document.getElementById('mode').textContent='FREE ROAM • ON FOOT'}}
